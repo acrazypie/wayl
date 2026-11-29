@@ -8,6 +8,7 @@ from sqlalchemy.engine import Engine
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import app.models.music  # noqa: F401  (register every table with SQLAlchemy / Alembic)
+import app.models.recommend  # noqa: F401
 import app.models.server  # noqa: F401
 import app.models.sharing  # noqa: F401
 import app.models.social  # noqa: F401  (always: keeps the follows table even with social off)

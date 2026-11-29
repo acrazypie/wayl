@@ -63,6 +63,9 @@ saved, owned?}`. `owned` is present only when you have a media server connected.
 | PUT / DELETE | `/api/me/songs/<mbid>` | ✔ | save / unsave |
 | GET / POST | `/api/history` | ✔ | your listens (`?limit=&offset=`) / log one: `{song_id}` or `{track_id}` (a library track), optional `source: "player"`. → `{created, item}`; repeats within 30 s aren't counted |
 | GET | `/api/stats?days=30` | ✔ | `{total_listens, total_minutes, top_songs[], top_artists[]}` |
+| GET | `/api/recommendations?status=new` | ✔ | your recommendations, best first. `status`: `new` (default), `liked`, `disliked`, `dismissed`. Items: `{id, name, score, reasons[], status, created_at}` |
+| POST | `/api/recommendations/refresh` | ✔ | rebuild your new recommendations now (Last.fm lookups, cached 30 days). `400` if `LASTFM_API_KEY` is unset or there is nothing to base them on |
+| POST | `/api/recommendations/<id>/like` \| `dislike` \| `dismiss` | ✔ | record feedback. Other users' ids return 404 |
 
 ### Playlists
 

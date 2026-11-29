@@ -83,6 +83,11 @@ class Config:
     PLEX_HISTORY_INTERVAL = int(os.getenv("PLEX_HISTORY_INTERVAL", "300"))
     PLAYLIST_SYNC_INTERVAL = int(os.getenv("PLAYLIST_SYNC_INTERVAL", str(6 * 3600)))
 
+    # Recommendations: Last.fm (free key) supplies similar artists. Without a key, the
+    # recommendations API says it is not configured. RECOMMEND_TOP_N = artists used as seeds.
+    LASTFM_API_KEY = os.getenv("LASTFM_API_KEY", "").strip()
+    RECOMMEND_TOP_N = int(os.getenv("RECOMMEND_TOP_N", "50"))
+
     # Follows + feed between users of this instance. Off by default: WAYL is a personal log first.
     SOCIAL_ENABLED = _flag("WAYL_SOCIAL", "0")
     # How often subscribed share links from other instances are re-fetched (with backoff on errors).

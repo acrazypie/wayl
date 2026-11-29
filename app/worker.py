@@ -9,6 +9,7 @@ import sys
 import time
 
 from app import app
+from app.services import recommend
 from app.services.sync import run_round
 from app.utility import config
 
@@ -34,6 +35,10 @@ def main(argv):
                 run_round()
             except Exception:  # keep the loop alive (e.g. tables not created yet on first start)
                 log.exception("Worker round failed")
+            try:
+                recommend.refresh_due()  # daily per user; a no-op without LASTFM_API_KEY
+            except Exception:
+                log.exception("Recommendation refresh round failed")
         if once:
             return
         time.sleep(max(5, config.WORKER_INTERVAL - (time.monotonic() - started)))

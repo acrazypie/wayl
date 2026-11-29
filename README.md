@@ -91,6 +91,18 @@ your own plays. No Plex Pass needed.
 Any other player that lets you set a custom ListenBrainz server (e.g. some Jellyfin plugins and
 mobile scrobblers) can scrobble to WAYL the same way with the token.
 
+## Recommendations
+
+Your listens and library feed a recommender that suggests artists you don't have yet, with the
+reasons ("because you listen to X"). It needs a free Last.fm API key, which identifies your server
+to Last.fm for similar-artist lookups. It is not a password and gives no access to your account:
+create one at <https://www.last.fm/api/account/create> and set `LASTFM_API_KEY` in `.env`.
+Without it, the recommendations API reports that it isn't configured and nothing else changes.
+
+Feedback works like this: like (boosts similar artists), dismiss (never shown again), dislike
+(never shown again, and its similar artists are pushed down). Recommendations are rebuilt on
+demand with `POST /api/recommendations/refresh`.
+
 ## Sharing with friends
 
 Each WAYL can publish **read-only share links**, and any other WAYL can subscribe to them. No
@@ -150,6 +162,8 @@ commit it. `python create_db.py` (or `flask --app app db upgrade`) applies it.
 | `TRUST_PROXY_HOPS` | Number of reverse proxies in front of WAYL (0 = none). |
 | `ALLOW_PRIVATE_SERVER_URLS` | `1` (default) lets users connect servers on private/LAN addresses. Set `0` on a public instance. |
 | `HISTORY_IMPORT_DAYS` | How far back the first Plex sync imports plays (default 30). |
+| `LASTFM_API_KEY` | Free Last.fm key for similar artists. Empty turns recommendations off. |
+| `RECOMMEND_TOP_N` | How many of your top artists seed recommendations (default 50). The worker rebuilds them once a day. |
 | `WAYL_SOCIAL` | `1` turns on follows and a feed between users of this instance. Off by default: WAYL is a personal log first. |
 | `SHARE_REFRESH_HOURS` | How often subscribed share links are re-fetched (default 6; longer after errors). |
 | `WORKER_INTERVAL`, `PLEX_HISTORY_INTERVAL`, `PLAYLIST_SYNC_INTERVAL` | Worker timings in seconds (60 / 300 / 21600). |
@@ -239,6 +253,9 @@ Song ids are MusicBrainz recording ids (UUIDs).
 | GET / POST | `/api/history` | ✔ | Your recent listens / log one `{song_id}` |
 | GET | `/api/feed` | ✔ | Recent listens from people you follow (social only) |
 | GET | `/api/stats?days=30` | ✔ | Top songs, top artists, totals |
+| GET | `/api/recommendations?status=new` | ✔ | Your recommendations (see [`docs/api.md`](docs/api.md)) |
+| POST | `/api/recommendations/refresh` | ✔ | Rebuild recommendations (needs `LASTFM_API_KEY`) |
+| POST | `/api/recommendations/<id>/like` \| `dislike` \| `dismiss` | ✔ | Feedback on a recommendation |
 | GET / PATCH / DELETE | `/api/me` | ✔ | Your account: view, edit `{username?, bio?}`, delete `{password}` |
 | POST | `/api/me/password` | ✔ | Change password `{current_password, new_password}` |
 | GET | `/api/me/following`, `/api/me/followers` | ✔ | People you follow / who follow you (social only) |

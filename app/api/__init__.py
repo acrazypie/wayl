@@ -35,6 +35,7 @@ from app.api.servers import (
     SongSources,
     UnmatchedListens,
 )
+from app.api.recommend import RecommendationAction, RecommendationList, RecommendationRefresh
 from app.api.sharing import MySharing, MySharingReset, PlaylistShare, PlaylistShareReset
 from app.api.subscriptions import (
     SubscriptionCopy,
@@ -112,6 +113,9 @@ def register_routes(app):
     add(SubscriptionOpen, "/api/subscriptions/<int:sub_id>/open")
     add(SubscriptionCopy, "/api/subscriptions/<int:sub_id>/copy")
     add(HistoryList, "/api/history")
+    add(RecommendationList, "/api/recommendations")
+    add(RecommendationRefresh, "/api/recommendations/refresh")
+    add(RecommendationAction, "/api/recommendations/<int:rec_id>/<string:action>")
     add(Stats, "/api/stats")
 
     with app.app_context():

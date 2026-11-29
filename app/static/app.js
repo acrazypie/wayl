@@ -751,6 +751,7 @@
     // [path, label, icon, needs social]
     const NAV = [
         ["/search", "Search", "search"],
+        ["/recommendations", "Discover", "disc"],
         ["/friends", "Friends", "share"],
         ["/following", "Following", "users", true],
         ["/playlists", "Playlists", "playlist"],
@@ -772,6 +773,7 @@
         [/^\/songs$/, pageMySongs],
         [/^\/profile$/, pageProfile],
         [/^\/settings$/, pageSettings],
+        [/^\/recommendations$/, pageRecommendations],
         [/^\/friends$/, pageFriends],
         [/^\/friends\/(\d+)$/, pageSubscription],
         [/^\/song\/([0-9a-f-]{36})$/, pageSong],
@@ -2324,6 +2326,98 @@
         }
         paint(info);
         return card;
+    }
+
+    // --- recommendations (artists you might like, from your listens and library) ------------------
+
+    const RECS_IDEA = "Artists you might like, based on what you listen to and what's on your server. Tell WAYL what you think and it adjusts.";
+
+    async function pageRecommendations({ alive }) {
+        const status = new URLSearchParams(location.search).get("status") === "liked" ? "liked" : "new";
+        const refreshBtn = h("button", { type: "button", class: "btn btn-primary" }, icon("refresh"), "Refresh");
+        const tabs = h(
+            "div",
+            { class: "row-actions" },
+            [["new", "New"], ["liked", "Liked"]].map(([value, label]) =>
+                h("button", { type: "button", class: "btn btn-sm" + (value === status ? " btn-primary" : ""), "aria-pressed": String(value === status), onclick: () => { setQuery({ status: value === "new" ? "" : value }); render(); } }, label)
+            )
+        );
+        const notice = h("p", { class: "muted", role: "status" });
+        const list = h("div", { class: "section" }, skeleton(4));
+        clear(main, pageHead("Discover", "Recommendations", RECS_IDEA, refreshBtn), tabs, notice, list);
+
+        const load = async () => {
+            const data = await api(`/api/recommendations?status=${status}`);
+            if (!alive()) return;
+            const st = data.status;
+            notice.textContent = !st.configured
+                ? "Recommendations are off on this server: no Last.fm key is set."
+                : st.error
+                    ? `The last update failed: ${st.error}`
+                    : st.refreshed_at
+                        ? `Updated ${timeAgo(st.refreshed_at)}. Refreshes automatically once a day.`
+                        : "Not built yet. Press Refresh to build them.";
+            clear(
+                list,
+                data.items.length
+                    ? h("ul", { class: "list" }, data.items.map((item) => recRow(item, load)))
+                    : status === "new"
+                        ? empty("disc", "Nothing new right now", "Press Refresh to build recommendations from your listens and library.")
+                        : empty("heart", "No liked artists yet", "Like an artist to keep it here.")
+            );
+        };
+
+        refreshBtn.addEventListener("click", async () => {
+            busy(refreshBtn, true, "Refreshing…");
+            try {
+                await api("/api/recommendations/refresh", { method: "POST" });
+                toast("Recommendations updated");
+            } catch (err) {
+                toast(err.message, "error");
+            } finally {
+                busy(refreshBtn, false);
+            }
+            await load();
+        });
+
+        await load();
+    }
+
+    /** The three feedback actions, minus the one the item already has. */
+    const REC_ACTIONS = [
+        ["like", "heart", "Like", "liked"],
+        ["dismiss", "eyeOff", "Hide", "dismissed"],
+        ["dislike", "x", "Never suggest", "disliked"],
+    ];
+
+    function recRow(item, onChange) {
+        const because = item.reasons.length ? `because you listen to ${item.reasons.slice(0, 3).join(", ")}` : "";
+        const act = async (action) => {
+            try {
+                await api(`/api/recommendations/${item.id}/${action}`, { method: "POST" });
+                onChange();
+            } catch (err) {
+                toast(err.message, "error");
+            }
+        };
+        return h(
+            "li",
+            { class: "person" },
+            avatar(item.name),
+            h(
+                "div",
+                { class: "row-main" },
+                h("span", { class: "row-title" }, item.name),
+                because && h("span", { class: "row-sub" }, because)
+            ),
+            h(
+                "div",
+                { class: "row-actions" },
+                REC_ACTIONS.filter(([, , , st]) => st !== item.status).map(([action, ic, title]) =>
+                    h("button", { type: "button", class: "icon-btn", title, "aria-label": `${title}: ${item.name}`, onclick: () => act(action) }, icon(ic))
+                )
+            )
+        );
     }
 
     // --- friends (subscriptions to other people's share links) ----------------------------------------
