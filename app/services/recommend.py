@@ -68,6 +68,16 @@ def _counts_from_library(user_id: int) -> dict[str, dict]:
     return out
 
 
+def known_artists(user_id: int) -> dict[str, dict]:
+    """Artists the user has in their library or has listened to: {key: {key, name, count}}."""
+    listens = _counts_from_listens(user_id)
+    library = _counts_from_library(user_id)
+    merged = dict(library)
+    for key, entry in listens.items():
+        merged[key] = {"key": key, "name": entry["name"], "count": entry["count"] + library.get(key, {}).get("count", 0)}
+    return merged
+
+
 def build_profile(user_id: int):
     """Return (sources, known_keys). Known = in the library or listened to."""
     listens = _counts_from_listens(user_id)
@@ -191,6 +201,7 @@ def serialize(rec: Recommendation) -> dict:
     return {
         "id": rec.id,
         "name": rec.name,
+        "source": rec.source,
         "score": rec.score,
         "reasons": json.loads(rec.reasons or "[]"),
         "status": rec.status,

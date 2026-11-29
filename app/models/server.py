@@ -55,6 +55,7 @@ class ServerTrack(db.Model):
     mbid = db.Column(db.String(36), nullable=True)
     stream_key = db.Column(db.String(500), nullable=True)  # Plex media part path
     file_path = db.Column(db.String(1000), nullable=True)  # path on the server's disk
+    genres = db.Column(db.Text, nullable=True)  # JSON list of genre tags from the server
     # Normalized for "do I own this song?" checks and library search (see services.matching).
     norm_title = db.Column(db.String(300), nullable=False, default="")
     norm_artist = db.Column(db.String(300), nullable=False, default="")

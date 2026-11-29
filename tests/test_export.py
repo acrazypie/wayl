@@ -87,3 +87,28 @@ def test_plex_and_subsonic_clients_keep_the_file_path():
 
     sub = SubsonicClient.to_track({"id": "a1", "title": "Nude", "artist": "Radiohead", "path": "Radiohead/Nude.mp3"})
     assert sub.file_path == "Radiohead/Nude.mp3"
+
+
+def test_genres_are_stored_from_both_servers(app, make_user):
+    from app.services.media.base import RemoteTrack
+    from app.services.matching import upsert_server_track
+    from app.models.server import MediaServer
+    import json
+
+    plex = PlexClient.to_track({
+        "ratingKey": 8, "title": "Dummy", "grandparentTitle": "Portishead",
+        "Genre": [{"tag": "Trip Hop"}, {"tag": "Electronic"}],
+        "Media": [{"Part": [{"key": "/library/parts/1/f.flac", "file": "/data/f.flac"}]}],
+    })
+    assert plex.genres == ["Trip Hop", "Electronic"]
+    sub = SubsonicClient.to_track({"id": "b2", "title": "Nude", "artist": "Radiohead", "genre": "Alternative"})
+    assert sub.genres == ["Alternative"]
+    assert SubsonicClient.to_track({"id": "b3", "title": "X", "artist": "Y"}).genres == []
+
+    owner = make_user("gia")
+    server = MediaServer(user_id=owner.id, kind="navidrome", name="g", base_url="http://nd", secret="x")
+    db.session.add(server)
+    db.session.flush()
+    st = upsert_server_track(server, RemoteTrack(remote_id="z", title="Dummy", artist="Portishead", genres=["Trip Hop"]))
+    db.session.commit()
+    assert json.loads(st.genres) == ["Trip Hop"]

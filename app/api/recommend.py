@@ -13,15 +13,20 @@ ACTIONS = {"like": "liked", "dislike": "disliked", "dismiss": "dismissed"}
 class RecommendationList(Resource):
     @auth_required
     def get(self):
-        status = request.args.get("status", "new")
-        if status not in RECOMMENDATION_STATUSES:
+        view = request.args.get("status", "new")
+        if view == "taste":  # artists you rated in Teach WAYL (kept apart from the suggestions)
+            query = Recommendation.query.filter(
+                Recommendation.user_id == g.current_user.id,
+                Recommendation.source == "onboarding",
+                Recommendation.status.in_(("liked", "disliked", "dismissed")),
+            ).order_by(Recommendation.name)
+        elif view in RECOMMENDATION_STATUSES:  # suggestions only
+            query = Recommendation.query.filter_by(
+                user_id=g.current_user.id, status=view, source="recommendation"
+            ).order_by(desc(Recommendation.score), Recommendation.name)
+        else:
             return {"error": "Unknown status"}, 400
-        rows = (
-            Recommendation.query.filter_by(user_id=g.current_user.id, status=status)
-            .order_by(desc(Recommendation.score), Recommendation.name)
-            .limit(200)
-            .all()
-        )
+        rows = query.limit(200).all()
         return {"items": [recommend.serialize(r) for r in rows], "status": recommend.status_for(g.current_user.id)}
 
 

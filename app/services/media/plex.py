@@ -147,6 +147,7 @@ class PlexClient:
             mbid=mbid,
             stream_key=part_key,
             file_path=part_file or None,
+            genres=[str(g["tag"]) for g in md.get("Genre") or [] if isinstance(g, dict) and g.get("tag")],
         )
 
     def ping(self):

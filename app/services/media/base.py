@@ -25,6 +25,7 @@ class RemoteTrack:
     mbid: str = None
     stream_key: str = None  # Plex part path
     file_path: str = None  # where the file lives on the server's disk (for M3U export)
+    genres: list = None  # genre tags as the server reports them
 
 
 def http(method, url, **kwargs):

@@ -36,6 +36,7 @@ from app.api.servers import (
     SongSources,
     UnmatchedListens,
 )
+from app.api.onboarding import OnboardingCards, OnboardingSwipe
 from app.api.recommend import RecommendationAction, RecommendationList, RecommendationRefresh
 from app.api.sharing import MySharing, MySharingReset, PlaylistShare, PlaylistShareReset
 from app.api.subscriptions import (
@@ -117,6 +118,8 @@ def register_routes(app):
     add(HistoryList, "/api/history")
     add(RecommendationList, "/api/recommendations")
     add(RecommendationRefresh, "/api/recommendations/refresh")
+    add(OnboardingCards, "/api/onboarding/cards")
+    add(OnboardingSwipe, "/api/onboarding/swipe")
     add(RecommendationAction, "/api/recommendations/<int:rec_id>/<string:action>")
     add(Stats, "/api/stats")
 

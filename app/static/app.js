@@ -774,6 +774,7 @@
         [/^\/profile$/, pageProfile],
         [/^\/settings$/, pageSettings],
         [/^\/recommendations$/, pageRecommendations],
+        [/^\/onboarding$/, pageOnboarding],
         [/^\/friends$/, pageFriends],
         [/^\/friends\/(\d+)$/, pageSubscription],
         [/^\/song\/([0-9a-f-]{36})$/, pageSong],
@@ -2333,18 +2334,19 @@
     const RECS_IDEA = "Artists you might like, based on what you listen to and what's on your server. Tell WAYL what you think and it adjusts.";
 
     async function pageRecommendations({ alive }) {
-        const status = new URLSearchParams(location.search).get("status") === "liked" ? "liked" : "new";
+        const requested = new URLSearchParams(location.search).get("status");
+        const status = ["liked", "taste"].includes(requested) ? requested : "new";
         const refreshBtn = h("button", { type: "button", class: "btn btn-primary" }, icon("refresh"), "Refresh");
         const tabs = h(
             "div",
             { class: "row-actions" },
-            [["new", "New"], ["liked", "Liked"]].map(([value, label]) =>
+            [["new", "New"], ["liked", "Liked"], ["taste", "Your taste"]].map(([value, label]) =>
                 h("button", { type: "button", class: "btn btn-sm" + (value === status ? " btn-primary" : ""), "aria-pressed": String(value === status), onclick: () => { setQuery({ status: value === "new" ? "" : value }); render(); } }, label)
             )
         );
         const notice = h("p", { class: "muted", role: "status" });
         const list = h("div", { class: "section" }, skeleton(4));
-        clear(main, pageHead("Discover", "Recommendations", RECS_IDEA, refreshBtn), tabs, notice, list);
+        clear(main, pageHead("Discover", "Recommendations", RECS_IDEA, refreshBtn, h("a", { class: "btn", href: "/onboarding" }, icon("heart"), "Swipe to train")), tabs, notice, list);
 
         const load = async () => {
             const data = await api(`/api/recommendations?status=${status}`);
@@ -2363,7 +2365,7 @@
                     ? h("ul", { class: "list" }, data.items.map((item) => recRow(item, load)))
                     : status === "new"
                         ? empty("disc", "Nothing new right now", "Press Refresh to build recommendations from your listens and library.")
-                        : empty("heart", "No liked artists yet", "Like an artist to keep it here.")
+                        : status === "taste" ? empty("heart", "Nothing rated yet", "Rate artists in Teach WAYL your taste and they show up here.") : empty("heart", "No liked artists yet", "Like an artist to keep it here.")
             );
         };
 
@@ -2418,6 +2420,104 @@
                 )
             )
         );
+    }
+
+    // --- onboarding (rate artists you already know, to teach the recommender) -------------------
+
+    const ONBOARD_IDEA = "Rate artists you already know. Hide them, never suggest them, or like them. It takes about a minute and makes your first recommendations better.";
+
+    async function pageOnboarding({ alive }) {
+        const stage = h("div", { class: "swipe-stage" });
+        const counter = h("p", { class: "muted", role: "status" });
+        const act = (action) => () => answer(action);
+        const buttons = h(
+            "div",
+            { class: "swipe-actions" },
+            h("button", { type: "button", class: "btn swipe-btn swipe-btn-nope", onclick: act("dismiss") }, icon("eyeOff"), "Hide"),
+            h("button", { type: "button", class: "btn swipe-btn swipe-btn-never", onclick: act("dislike") }, icon("x"), "Never"),
+            h("button", { type: "button", class: "btn btn-primary swipe-btn swipe-btn-like", onclick: act("like") }, icon("heart"), "Like")
+        );
+        clear(main, pageHead("Discover", "Teach WAYL your taste", ONBOARD_IDEA), stage, buttons, counter);
+
+        let queue = [];
+        let remaining = 0;
+        let busyNow = false;
+
+        const load = async () => {
+            const data = await api("/api/onboarding/cards?limit=20");
+            if (!alive()) return;
+            queue = data.items;
+            remaining = data.remaining;
+            draw();
+        };
+
+        const draw = () => {
+            counter.textContent = queue.length || remaining ? `${queue.length + remaining} artists left to rate` : "";
+            const [top, second] = queue;
+            if (!top) {
+                clear(stage, done());
+                buttons.hidden = true;
+                return;
+            }
+            buttons.hidden = false;
+            const cards = [];
+            if (second) cards.push(card(second, true));
+            cards.push(card(top, false));
+            clear(stage, ...cards);
+        };
+
+        const done = () =>
+            h(
+                "div",
+                { class: "swipe-done card" },
+                h("h2", {}, "All rated"),
+                h("p", { class: "muted" }, "Your recommendations will use what you just told WAYL."),
+                h(
+                    "button",
+                    {
+                        type: "button",
+                        class: "btn btn-primary",
+                        onclick: async (e) => {
+                            busy(e.currentTarget, true, "Building…");
+                            try {
+                                await api("/api/recommendations/refresh", { method: "POST" });
+                            } catch (err) {
+                                toast(err.message, "error");
+                            }
+                            go("/recommendations");
+                        },
+                    },
+                    icon("disc"),
+                    "See my recommendations"
+                )
+            );
+
+        const card = (item, behind) =>
+            h(
+                "div",
+                { class: "swipe-card" + (behind ? " swipe-card-behind" : ""), "aria-hidden": behind ? "true" : "false" },
+                avatar(item.name, "swipe-avatar"),
+                h("h2", { class: "swipe-name" }, item.name),
+                h("p", { class: "muted" }, `${item.tracks} ${item.tracks === 1 ? "track" : "tracks"} in your library`)
+            );
+
+        const answer = async (action) => {
+            if (busyNow || !queue.length) return;
+            busyNow = true;
+            const item = queue[0];
+            try {
+                await api("/api/onboarding/swipe", { method: "POST", body: { key: item.key, action } });
+                queue.shift();
+            } catch (err) {
+                toast(err.message, "error");
+            } finally {
+                busyNow = false;
+            }
+            if (!queue.length && remaining) await load();
+            else draw();
+        };
+
+        await load();
     }
 
     // --- friends (subscriptions to other people's share links) ----------------------------------------
