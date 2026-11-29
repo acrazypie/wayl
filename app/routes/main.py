@@ -9,6 +9,8 @@ PAGES = [
     "/following",
     "/playlists",
     "/playlists/<int:playlist_id>",
+    "/recommendations",
+    "/onboarding",
     "/songs",
     "/profile",
     "/settings",

@@ -9,6 +9,7 @@ from app.api.auth import (
     ResetPassword,
     SessionInfo,
 )
+from app.api.export import PlaylistM3U
 from app.api.instance import InstanceInfo
 from app.api.music import (
     ArtistDetail,
@@ -35,6 +36,8 @@ from app.api.servers import (
     SongSources,
     UnmatchedListens,
 )
+from app.api.onboarding import OnboardingCards, OnboardingSwipe
+from app.api.recommend import RecommendationAction, RecommendationList, RecommendationRefresh
 from app.api.sharing import MySharing, MySharingReset, PlaylistShare, PlaylistShareReset
 from app.api.subscriptions import (
     SubscriptionCopy,
@@ -102,6 +105,7 @@ def register_routes(app):
     add(PlaylistList, "/api/playlists")
     add(PlaylistDetail, "/api/playlists/<int:playlist_id>")
     add(PlaylistSongDetail, "/api/playlists/<int:playlist_id>/songs/<string:song_id>")
+    add(PlaylistM3U, "/api/playlists/<int:playlist_id>/export.m3u")
     add(PlaylistShare, "/api/playlists/<int:playlist_id>/share")
     add(PlaylistShareReset, "/api/playlists/<int:playlist_id>/share/reset")
     add(MySharing, "/api/me/sharing")
@@ -112,6 +116,11 @@ def register_routes(app):
     add(SubscriptionOpen, "/api/subscriptions/<int:sub_id>/open")
     add(SubscriptionCopy, "/api/subscriptions/<int:sub_id>/copy")
     add(HistoryList, "/api/history")
+    add(RecommendationList, "/api/recommendations")
+    add(RecommendationRefresh, "/api/recommendations/refresh")
+    add(OnboardingCards, "/api/onboarding/cards")
+    add(OnboardingSwipe, "/api/onboarding/swipe")
+    add(RecommendationAction, "/api/recommendations/<int:rec_id>/<string:action>")
     add(Stats, "/api/stats")
 
     with app.app_context():

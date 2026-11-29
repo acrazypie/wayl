@@ -63,6 +63,12 @@ saved, owned?}`. `owned` is present only when you have a media server connected.
 | PUT / DELETE | `/api/me/songs/<mbid>` | ✔ | save / unsave |
 | GET / POST | `/api/history` | ✔ | your listens (`?limit=&offset=`) / log one: `{song_id}` or `{track_id}` (a library track), optional `source: "player"`. → `{created, item}`; repeats within 30 s aren't counted |
 | GET | `/api/stats?days=30` | ✔ | `{total_listens, total_minutes, top_songs[], top_artists[]}` |
+| GET | `/api/recommendations?status=new` | ✔ | your suggestions, best first. `status`: `new` (default), `liked`, `disliked`, `dismissed`, or `taste` for artists you rated in Teach WAYL (kept apart from the suggestions). Items: `{id, name, score, reasons[], status, source, created_at}`; `source` is `recommendation` or `onboarding` |
+| GET | `/api/onboarding/cards?limit=20` | ✔ | artists you know but haven't rated yet, most-played first: `{items: [{key, name, tracks}], remaining, total}` |
+| POST | `/api/onboarding/swipe` | ✔ | rate an artist `{key, action}` where action is `like`, `dislike` (never suggest) or `dismiss` (hide). Stored as onboarding feedback; the artist must be one you know |
+| POST | `/api/recommendations/refresh` | ✔ | rebuild your new recommendations now (Last.fm lookups, cached 30 days). `400` if `LASTFM_API_KEY` is unset or there is nothing to base them on |
+| POST | `/api/recommendations/<id>/like` \| `dislike` \| `dismiss` | ✔ | record feedback. Other users' ids return 404 |
+| GET | `/api/playlists/<id>/export.m3u?from=&to=` | owner | M3U of the songs you own on your servers (`text/plain`). Other songs are counted in `X-Skipped`. `from`/`to` rewrite the start of each path, e.g. `from=/music/&to=/storage/emulated/0/Music/` |
 
 ### Playlists
 
