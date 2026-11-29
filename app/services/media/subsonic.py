@@ -56,6 +56,7 @@ class SubsonicClient:
             album=song.get("album"),
             duration=int_or_none(song.get("duration")),
             mbid=mbid if is_mbid(mbid) else None,
+            file_path=song.get("path") or None,
         )
 
     def ping(self):

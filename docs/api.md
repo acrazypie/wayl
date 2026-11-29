@@ -66,6 +66,7 @@ saved, owned?}`. `owned` is present only when you have a media server connected.
 | GET | `/api/recommendations?status=new` | ✔ | your recommendations, best first. `status`: `new` (default), `liked`, `disliked`, `dismissed`. Items: `{id, name, score, reasons[], status, created_at}` |
 | POST | `/api/recommendations/refresh` | ✔ | rebuild your new recommendations now (Last.fm lookups, cached 30 days). `400` if `LASTFM_API_KEY` is unset or there is nothing to base them on |
 | POST | `/api/recommendations/<id>/like` \| `dislike` \| `dismiss` | ✔ | record feedback. Other users' ids return 404 |
+| GET | `/api/playlists/<id>/export.m3u?from=&to=` | owner | M3U of the songs you own on your servers (`text/plain`). Other songs are counted in `X-Skipped`. `from`/`to` rewrite the start of each path, e.g. `from=/music/&to=/storage/emulated/0/Music/` |
 
 ### Playlists
 

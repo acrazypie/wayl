@@ -173,6 +173,7 @@ def upsert_server_track(server, remote, *, seen=False):
     st.duration = remote.duration
     st.mbid = remote.mbid
     st.stream_key = remote.stream_key or st.stream_key
+    st.file_path = remote.file_path or st.file_path
     st.norm_title, st.norm_artist = norm_title(remote.title), norm_artist(remote.artist)
     if changed and st.song_id is None:
         st.matched_at = None  # names changed: worth matching again

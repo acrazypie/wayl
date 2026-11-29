@@ -128,11 +128,11 @@ class PlexClient:
             gid = str((guid or {}).get("id") or "")
             if gid.startswith("mbid://") and is_mbid(gid[7:].lower()):
                 mbid = gid[7:].lower()
-        part_key = None
+        part_key = part_file = None
         for media in md.get("Media") or []:
             for part in media.get("Part") or []:
                 if part.get("key"):
-                    part_key = part["key"]
+                    part_key, part_file = part["key"], part.get("file")
                     break
             if part_key:
                 break
@@ -146,6 +146,7 @@ class PlexClient:
             duration=round(duration / 1000) if duration else None,
             mbid=mbid,
             stream_key=part_key,
+            file_path=part_file or None,
         )
 
     def ping(self):

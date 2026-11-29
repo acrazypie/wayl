@@ -9,6 +9,7 @@ from app.api.auth import (
     ResetPassword,
     SessionInfo,
 )
+from app.api.export import PlaylistM3U
 from app.api.instance import InstanceInfo
 from app.api.music import (
     ArtistDetail,
@@ -103,6 +104,7 @@ def register_routes(app):
     add(PlaylistList, "/api/playlists")
     add(PlaylistDetail, "/api/playlists/<int:playlist_id>")
     add(PlaylistSongDetail, "/api/playlists/<int:playlist_id>/songs/<string:song_id>")
+    add(PlaylistM3U, "/api/playlists/<int:playlist_id>/export.m3u")
     add(PlaylistShare, "/api/playlists/<int:playlist_id>/share")
     add(PlaylistShareReset, "/api/playlists/<int:playlist_id>/share/reset")
     add(MySharing, "/api/me/sharing")
